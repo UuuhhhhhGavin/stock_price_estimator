@@ -48,15 +48,22 @@ jobs:
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
     - name: Run the stock analysis script
       run: |
+        echo "ANALYSIS_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
         python stock_analyzer.py
     - name: Generate JSON for GitHub Pages
       run: |
         python scripts/convert_excel_to_json.py
+    - name: Archive point-in-time research signals
+      if: github.event_name == 'schedule'
+      run: python scripts/archive_signal_snapshot.py
+    - name: Generate research dashboard data
+      run: python scripts/generate_research_json.py
     - name: Commit results 
       run: | 
         git config --global user.name "github-actions" 
         git config --global user.email "github-actions@github.com" 
-        git add "sp500_options_analysis.xlsx" "docs/data.json"  # Add both Excel and JSON files
+        git add "sp500_options_analysis.xlsx" "docs/data.json" "docs/research.json"
+        if [ -d research/snapshots ]; then git add research/snapshots; fi
         git commit -m "Daily update" || echo "No changes" 
         git push
     - name: Deploy to GitHub Pages

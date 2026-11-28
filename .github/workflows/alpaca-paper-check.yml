@@ -1,0 +1,27 @@
+name: Alpaca paper account check
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment containing the Alpaca paper credentials
+        type: choice
+        required: true
+        options:
+          - copilot
+          - github-pages
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check paper account (read-only)
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python scripts/check_alpaca_paper.py

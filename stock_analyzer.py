@@ -24,7 +24,7 @@ import os
 import sys
 import tempfile
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
@@ -952,6 +952,7 @@ def run_tracking(excel_path: str, save: bool = True, ticker_subset=None):
     tickers = ticker_subset if ticker_subset else get_sp500_tickers()
     print(f'Analyzing {len(tickers)} tickers...')
 
+    data_observed_at_utc = datetime.now(timezone.utc).isoformat()
     bulk_hist = bulk_get_history(tickers, period='1d')
     if bulk_hist is None or bulk_hist.empty:
         print('ERROR: No price data was downloaded. Cannot proceed.')
@@ -968,12 +969,20 @@ def run_tracking(excel_path: str, save: bool = True, ticker_subset=None):
                 print(f"[{ticker}] No price history available, skipping")
                 continue
             options_chain, calls, puts, expirations = get_options_chain(stock, stock_hist, expiration_week=1)
+            option_observed_at_utc = datetime.now(timezone.utc).isoformat()
             print(f'[{ticker}] Expirations: {expirations}')
             expiration = expirations[1]
             context = {'market': market, 'long_hist': extract_ticker_history(bulk_long, ticker)}
             result = analyze_ticker(ticker, stock, stock_hist, options_chain, calls, puts, expiration,
                                     context=context, expirations=expirations)
             if result is not None:
+                result['data_observed_at_utc'] = data_observed_at_utc
+                result['option_observed_at_utc'] = option_observed_at_utc
+                result['market_bar_date'] = stock_hist.index[-1].strftime('%Y-%m-%d')
+                for column in ('Open', 'High', 'Low'):
+                    value = stock_hist[column].iloc[-1] if column in stock_hist else None
+                    value = pd.to_numeric(value, errors='coerce')
+                    result[f'market_bar_{column.lower()}'] = float(value) if pd.notna(value) and np.isfinite(value) else None
                 for key, value in result.items():
                     print(f'{key.title()}: {value}')
                 stock_overview.append(result)

@@ -1,4 +1,4 @@
-# S&P 500 Options Analysis Dashboard
+# Market Signal Lab
 
 This directory contains the static GitHub Pages site that visualizes the
 output of the S&P 500 options analysis pipeline.
@@ -9,8 +9,8 @@ output of the S&P 500 options analysis pipeline.
 
 The project is a daily-running pipeline that pulls the S&P 500 options
 chain, derives a probability distribution for each ticker's future price
-from the option market, scores each prediction's reliability, and
-publishes the results as an interactive web dashboard.
+from the option market, assigns sentiment classifications, and publishes
+the results as an interactive web dashboard.
 
 ### High-Level Data Flow
 
@@ -34,6 +34,13 @@ scripts/convert_excel_to_json.py            ← flatten Excel + attach summary
         ▼
 docs/data.json                              ← consumed by the front end
         │
+        ├── scheduled runs → research/snapshots/
+        ▼
+scripts/generate_research_json.py           ← uses data and snapshot archives
+        │
+        ▼
+docs/research.json                          ← consumed by the research view
+        │
         ▼
 docs/index.html                             ← deployed via peaceiris/actions-gh-pages
 ```
@@ -45,9 +52,13 @@ docs/index.html                             ← deployed via peaceiris/actions-g
 | `stock_analyzer.py` | The combined pipeline. Runs tracking, indicator scoring, z-score analysis, and accuracy analysis end-to-end. |
 | `github_action_stock_pdf_tracking.py` | Stand-alone version of the tracking step (kept for reference / manual runs). |
 | `scripts/convert_excel_to_json.py` | Reads the Excel log, sanitizes types (NaN → null, datetimes → ISO strings, floats rounded), and writes `docs/data.json` along with a `summary` block produced by the analysis routines. |
+| `scripts/generate_research_json.py` | Builds the dashboard's research comparison and point-in-time coverage from `docs/data.json` and the archived signal snapshots. |
+| `scripts/research_signal_study.py` | Produces the exploratory matched-universe, chronological signal comparison; it is not a portfolio backtest. |
+| `research/snapshots/` | Per-run copies of newly recorded indicator data, archived by scheduled analysis runs. These are public when the repository is public. |
 | `sp500_options_analysis.xlsx` | The append-only log written by the pipeline. Source of truth for everything the dashboard shows. |
-| `docs/index.html` | Single-file dashboard (HTML + CSS + vanilla JS). Fetches `data.json` and renders all tables and charts client-side. |
+| `docs/index.html` | Single-file dashboard (HTML + CSS + vanilla JS). Fetches both JSON feeds and renders the interface client-side. |
 | `docs/data.json` | The data payload the front end loads (regenerated each run). |
+| `docs/research.json` | Generated research results, monthly comparisons, snapshot coverage, and outcome-proxy aggregates. |
 | `requirements.txt` | Python dependencies: `oipd`, `yfinance`, `pandas`, `scipy`, `openpyxl`, etc. |
 | `.github/workflows/python-app.yml` | The scheduled CI workflow that runs the pipeline and deploys the site. |
 
@@ -65,15 +76,11 @@ docs/index.html                             ← deployed via peaceiris/actions-g
      `abs_error_pct`, `landed_in_50_pct_interval`, and
      `pdf_directional_correct` for rows whose expiration has now passed.
 
-2. **Indicator** — for each ticker with enough history (`MIN_TICKER_OBS`):
-   - Combines the latest IV skew, put/call ratios, expected return, and
-     historical hit-rate to produce three columns:
-     - `indicator_direction` ∈ {`UP`, `DOWN`}
-     - `indicator_confidence` (numeric percentage, 0–100)
-     - `indicator_reliability` ∈ {`HIGH`, `MODERATE`, `LOW`,
-       `INSUFFICIENT DATA`}
-   - These are the *forward-looking* signals the dashboard's "Top
-     Confident Predictions" table is built from.
+2. **Indicator** — ranks IV skew and put/call volume cross-sectionally
+   and classifies each row, with IV and expected volatility used for
+   other strategy categories. The resulting direction can include
+   `UP`, `DOWN`, `NEUTRAL`, or `BREAKOUT`. Confidence and reliability
+   are fixed classification labels, not empirically calibrated probabilities.
 
 3. **Z-Score Analysis** — diagnostic only (no per-row writes):
    - Bucket realized z-scores; run Shapiro-Wilk, D'Agostino K², Anderson-
@@ -91,18 +98,27 @@ docs/index.html                             ← deployed via peaceiris/actions-g
 
 ### What the Dashboard Renders
 
-`docs/index.html` is a single-page app (no build step, no framework). On
-load it `fetch()`s `./data.json` and populates:
+`docs/index.html` is a single-page app (no build step, no framework). It
+fetches `./data.json` and `./research.json`; displayed results are generated
+from data, not embedded in the HTML:
 
-- **Header cards** — total record count, unique ticker count, last
-  updated timestamp.
-- **Confidence Distribution** — bucketed bar chart from the precomputed
-  `summary.confidence_distribution`.
-- **Top 15 Most Confident Predictions** — built client-side from raw
-  rows, sorted by `indicator_reliability` tier (`HIGH` → `MODERATE` →
-  `LOW` → `INSUFFICIENT DATA`), then by `indicator_confidence`
-  descending. Only the most recent row per ticker is kept.
-- **10 Least Reliable Predictions** — same source, reverse sort.
+- **Research & tracking** — snapshot and price-bar coverage; frozen HIGH UP
+  snapshot observations matched to matured expiration-price proxies; and
+  historical, post-split cohort and monthly matched-universe comparisons.
+  Empty snapshots show an explicit waiting state.
+- **Daily signals**, **Model diagnostics**, and **Stock explorer** — the
+  existing signal tables, in-sample diagnostics, and searchable dataset.
+
+The research figures are not paper-account performance. Historical signals
+may have been recomputed, observations overlap, and archived expiration-price
+proxies are not fills or the bot's sell rule. The current model's confidence
+values are fixed classification assumptions rather than calibrated win rates.
+See `ALPACA_PAPER_TRADING.md` for methodology and data limitations.
+
+- **Header cards** — in-sample proxies, record count, unique ticker count,
+  and the last update.
+- **Signal tables** — recent pending signals and classifications from
+  the generated summary; the dates can vary by ticker.
 - **Stock Detail View** — pick any ticker to see its latest realized
   z-score, abs-error %, direction-correct flag, 50%-interval hit, and
   the 10 most recent history rows. Forward-looking rows whose option
@@ -149,6 +165,18 @@ generate one from scratch, run the full pipeline first:
 python stock_analyzer.py
 ```
 
+After refreshing the main data or adding snapshots, regenerate the research
+feed from the repository root:
+
+```sh
+python scripts/generate_research_json.py
+```
+
+The generator uses the study's configured split and illustrative cost; it
+does not embed results in the HTML. If the study cannot run (for example,
+because its NYSE holiday calendar needs updating), the page reports that
+condition while still showing available snapshot coverage.
+
 ### Serve the dashboard locally
 
 The page **must** be served over HTTP — opening `index.html` via
@@ -175,9 +203,10 @@ on a daily cron (`30 21 * * *` UTC). Each scheduled run:
 2. Runs `python stock_analyzer.py` (refreshes the Excel log).
 3. Runs `python scripts/convert_excel_to_json.py` (regenerates
    `docs/data.json`).
-4. Commits `sp500_options_analysis.xlsx` and `docs/data.json` back to
-   `main`.
-5. Publishes the `docs/` directory to the `gh-pages` branch via
+4. On scheduled runs, archives the newly observed signals in
+   `research/snapshots/`, then generates `docs/research.json`.
+5. Commits the Excel log, generated JSON files, and snapshots back to `main`.
+6. Publishes the `docs/` directory to the `gh-pages` branch via
    `peaceiris/actions-gh-pages@v3`.
 
 ---

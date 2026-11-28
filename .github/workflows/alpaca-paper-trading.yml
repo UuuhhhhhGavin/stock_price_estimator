@@ -1,0 +1,26 @@
+name: Daily Alpaca paper trading
+
+on:
+  schedule:
+    - cron: "15 15 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpaca-paper-trading
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: copilot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute paper signals
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python scripts/alpaca_paper_trader.py
