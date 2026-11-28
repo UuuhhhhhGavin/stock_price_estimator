@@ -111,8 +111,9 @@ from data, not embedded in the HTML:
 
 The research figures are not paper-account performance. Historical signals
 may have been recomputed, observations overlap, and archived expiration-price
-proxies are not fills or the bot's sell rule. The current model's confidence
-values are fixed classification assumptions rather than calibrated win rates.
+proxies are not fills or the bot's sell rule. Signal confidence is unavailable:
+no validated, forward-looking confidence model has been fitted. The HIGH label
+is a rule-based classification, not a probability.
 See `ALPACA_PAPER_TRADING.md` for methodology and data limitations.
 
 - **Header cards** — in-sample proxies, record count, unique ticker count,
@@ -134,8 +135,8 @@ See `ALPACA_PAPER_TRADING.md` for methodology and data limitations.
 These caught the dashboard out previously and are worth knowing if you
 change the pipeline or the front end:
 
-- `indicator_confidence` is **already a percentage (0–100)**, not a
-  fraction. Do not multiply by 100 when displaying.
+- `indicator_confidence` and `calibrated_win_rate` are unavailable (`null`);
+  legacy fixed values are removed during export.
 - `indicator_reliability` is a **categorical string**
   (`HIGH` / `MODERATE` / `LOW` / `INSUFFICIENT DATA`), not a number.
   Display it as-is; sort it via a rank lookup.
@@ -147,6 +148,10 @@ change the pipeline or the front end:
 - Date-like cells are serialized as `'YYYY-MM-DD HH:MM:SS'` strings by
   the converter; the front end splits on space when only the date is
   needed (e.g. expiry column).
+- Sentiment uses cross-sectional ranks and imputes missing components at the
+  neutral midpoint; it is not a calibrated probability. Gross option-simulation
+  columns assume recorded bid/ask fills without additional slippage. Simulated
+  net option P&L is unavailable because actual fees are not recorded.
 
 ---
 
@@ -217,8 +222,7 @@ on a daily cron (`30 21 * * *` UTC). Each scheduled run:
 |---|---|
 | Dashboard stuck on "Loading data..." | Page opened via `file://`. Serve over HTTP (see *Local Development*). |
 | All header cards show `-` | `fetch('./data.json')` failed. Check the browser console; confirm `data.json` exists next to `index.html`. |
-| Top-Confident table only has one row | The precomputed `summary.top_confident_predictions` was sparse. The dashboard now rebuilds the list from raw rows, so re-deploy after pulling the latest code. |
-| Confidence values look like `5,000%+` | Code multiplied a 0–100 percentage by 100. Display the raw `indicator_confidence` value with a `%` suffix. |
+| Signal confidence is unavailable | The old fixed percentages were removed; a verified forward-looking confidence model is not yet available. |
 | Reliability column is blank | `indicator_reliability` is a string, not a number. Render the string directly. |
 | Detail view shows "10 historical rows, 0 z-scores" | Those rows are *forward-looking* — the option hasn't expired yet, so `z_score` / `realized_price` legitimately have not been computed. |
 | GitHub Action commits but Pages doesn't update | Confirm the `gh-pages` branch was pushed. Re-check **Settings → Pages** source. |

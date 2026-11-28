@@ -58,8 +58,10 @@ Order submission is not a guarantee of execution. Alpaca's account and order
 history, not GitHub logs, are the source of truth for fills.
 
 The existing HIGH label is an options-sentiment classification, not a validated
-daily trading strategy; the accompanying 60.6% confidence is a fixed assumption,
-not a validated probability. There are no stop-loss or profit-taking orders.
+daily trading strategy or probability. Signal confidence is unavailable until a
+forward-looking model has been validated. Missing sentiment inputs are still
+imputed at the neutral midpoint; the existing trading rules are unchanged.
+There are no stop-loss or profit-taking orders.
 To stop future scheduled runs, disable **Daily Alpaca paper trading** in
 GitHub Actions; also inspect any already-running job and open orders in Alpaca.
 

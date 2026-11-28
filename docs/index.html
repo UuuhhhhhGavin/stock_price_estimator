@@ -142,7 +142,7 @@ button:disabled{opacity:.5;cursor:default}
           <p class="note" id="studyPeriod"></p></div><span class="tag">EXPLORATORY</span></div>
         <p class="scroll-hint">Swipe horizontally to see all columns.</p>
         <div id="studyTable" class="table-wrap"></div>
-        <div class="disclaimer">Historical scores may have been recomputed and timestamps do not prove executable prices. This compares date-weighted snapshot-to-expiration proxies—not the paper bot's positions or actual fills. The HIGH label and its confidence score are fixed model assumptions, not validated probabilities.</div>
+        <div class="disclaimer">Historical scores may have been recomputed and timestamps do not prove executable prices. This compares date-weighted snapshot-to-expiration proxies—not the paper bot's positions or actual fills. The HIGH label is a rule-based classification, not a validated probability.</div>
       </div>
       <div class="panel">
         <div class="panel-heading"><div><div class="eyebrow">Improvement &amp; decay</div><h2>Monthly signal drift</h2>
@@ -170,8 +170,8 @@ button:disabled{opacity:.5;cursor:default}
   </div>
   <div class="panel"><h2>Top Premium Harvest</h2><div class="table-wrap"><table id="harvestTable"></table></div>
     <p class="note">Setup sells premium outside the market-implied 25th-75th percentile band; the 1&sigma; range is shown for reference.</p></div>
-  <div class="panel"><h2>Highest Model Scores</h2><div class="table-wrap"><table id="topTable"></table></div>
-    <p class="note">Model scores are fixed classification assumptions, not calibrated win probabilities.</p></div>
+  <div class="panel"><h2>Signal confidence</h2>
+    <div class="empty-state">Unavailable: verified forward-looking outcomes are needed before confidence can be estimated. Historical price proxies are not trading results.</div></div>
 </section>
 
 <section id="perf" class="tab-content">
@@ -251,9 +251,6 @@ function pickRows(picks, kind) {
     if (kind === 'harvest') {
       return `<tr><td><b>${esc(p.ticker)}</b></td><td>$${fmt(p.price)}</td><td>${pct(p.atm_iv, 1)}</td><td>${pct(p.expected_std_pct, 1)}</td><td>${sigma}</td><td>${band}</td><td>${esc(p.expiry)}</td></tr>`;
     }
-    if (kind === 'top') {
-      return `<tr><td><b>${esc(p.ticker)}</b></td><td>${badge(p.strategy)}</td><td>${pct(p.confidence, 1)}</td><td>$${fmt(p.price)}</td><td>${esc(p.actionable_setup)}</td><td>${esc(p.expiry)}</td></tr>`;
-    }
     return `<tr><td><b>${esc(p.ticker)}</b></td><td>$${fmt(p.price)}</td><td>${fmt(p.sentiment_score, 2)}</td><td>${fmt(p.iv_skew, 3)}</td><td>${fmt(p.pcr_volume, 2)}</td><td>${sigma}</td><td>${esc(p.expiry)}</td></tr>`;
   });
 }
@@ -263,7 +260,6 @@ function renderPicks(s) {
   renderTable('bullTable', flowH, pickRows(s.top_bullish_picks, 'flow'));
   renderTable('bearTable', flowH, pickRows(s.top_bearish_picks, 'flow'));
   renderTable('harvestTable', ['Ticker', 'Price', 'ATM IV', 'Exp. Move', '±1σ Range', 'Sell Outside (25-75%)', 'Expiry'], pickRows(s.top_premium_harvest_picks, 'harvest'));
-  renderTable('topTable', ['Ticker', 'Strategy', 'Model Score', 'Price', 'Setup', 'Expiry'], pickRows(s.top_confident_predictions, 'top'));
 
   const dist = s.strategy_distribution || {};
   const total = Object.values(dist).reduce((a, b) => a + b, 0) || 1;

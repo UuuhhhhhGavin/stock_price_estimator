@@ -76,6 +76,17 @@ def convert_excel_to_json(excel_file, output_dir='docs'):
             print("Applying quantitative options strategy engine...")
             df = compute_quant_signals(df)
 
+        # Older workbooks contain fixed confidence and assumed-fee net P&L.
+        unavailable_columns = (
+            'indicator_confidence', 'calibrated_win_rate',
+            'sim_long_option_net_pnl_per_contract',
+            'sim_debit_spread_net_pnl_per_contract',
+            'sim_credit_spread_net_pnl_per_contract',
+        )
+        for column in unavailable_columns:
+            if column in df.columns:
+                df[column] = np.nan
+
         # Convert to JSON-friendly records
         data = []
         for _, row in df.iterrows():
@@ -115,15 +126,6 @@ def convert_excel_to_json(excel_file, output_dir='docs'):
         hit_50 = round(float(realized_df['landed_in_50_pct_interval'].mean() * 100), 2) if (not realized_df.empty and 'landed_in_50_pct_interval' in realized_df) else None
         hit_1std = round(float(realized_df['landed_in_1std_interval'].mean() * 100), 2) if (not realized_df.empty and 'landed_in_1std_interval' in realized_df and realized_df['landed_in_1std_interval'].notna().any()) else None
 
-        # Confidence distribution computed dynamically from pending predictions
-        conf_series = pending_df['indicator_confidence'].dropna() if 'indicator_confidence' in pending_df.columns else pd.Series()
-        confidence_distribution = {
-            'very_high': int((conf_series >= 80).sum()),
-            'high': int(((conf_series >= 60) & (conf_series < 80)).sum()),
-            'moderate': int(((conf_series >= 50) & (conf_series < 60)).sum()),
-            'low': int((conf_series < 50).sum())
-        }
-
         # Strategy allocation distribution
         strat_series = pending_df['strategy_recommendation'].dropna() if 'strategy_recommendation' in pending_df.columns else pd.Series()
         strategy_distribution = strat_series.value_counts().to_dict()
@@ -140,8 +142,8 @@ def convert_excel_to_json(excel_file, output_dir='docs'):
                 'ticker': r.get('ticker'),
                 'direction': r.get('indicator_direction'),
                 'strategy': r.get('strategy_recommendation'),
-                'confidence': round(float(r.get('indicator_confidence', 50.0)), 1),
-                'sentiment_score': round(float(r.get('sentiment_score', 0.5)), 3) if pd.notna(r.get('sentiment_score')) else 0.5,
+                'confidence': None,
+                'sentiment_score': round(float(r.get('sentiment_score')), 3) if pd.notna(r.get('sentiment_score')) else None,
                 'reliability': r.get('indicator_reliability', 'MODERATE'),
                 'price': round(float(r.get('current_price')), 2) if pd.notna(r.get('current_price')) else None,
                 'expected_price': round(float(r.get('expected_price')), 2) if pd.notna(r.get('expected_price')) else None,
@@ -165,10 +167,6 @@ def convert_excel_to_json(excel_file, output_dir='docs'):
         top_bearish_picks = [_format_pick(row) for _, row in bears.head(15).iterrows()]
         top_premium_harvest_picks = [_format_pick(row) for _, row in harvest.head(15).iterrows()]
 
-        # Top 15 confident predictions across all strategies
-        top_confident = pending_df.sort_values('indicator_confidence', ascending=False).head(15)
-        top_confident_predictions = [_format_pick(row) for _, row in top_confident.iterrows()]
-
         strategy_performance = _compute_strategy_performance(realized_df, hit_1std)
 
         # Build complete summary dictionary
@@ -180,10 +178,9 @@ def convert_excel_to_json(excel_file, output_dir='docs'):
             'std1_interval_hit_rate_pct': hit_1std,
             'avg_atm_iv': round(float(df['ATM IV'].dropna().mean()), 4) if 'ATM IV' in df.columns else None,
             'avg_expected_std_pct': round(float(df['expected_std_pct'].dropna().mean()), 2) if 'expected_std_pct' in df.columns else None,
-            'confidence_distribution': confidence_distribution,
             'strategy_distribution': strategy_distribution,
             'strategy_performance': strategy_performance,
-            'top_confident_predictions': top_confident_predictions,
+            'top_confident_predictions': [],
             'top_bullish_picks': top_bullish_picks,
             'top_bearish_picks': top_bearish_picks,
             'top_premium_harvest_picks': top_premium_harvest_picks,

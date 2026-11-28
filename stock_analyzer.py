@@ -4,7 +4,7 @@ stock_analysis.py — Combined S&P 500 Options PDF Pipeline
 Runs sequentially, in order:
     1. TRACKING        — Pull S&P 500 options chains, build options-implied PDFs,
                          compute sentiment metrics, and append/refresh the Excel log.
-    2. INDICATOR       — Score pending predictions (direction + confidence) and
+    2. INDICATOR       — Classify pending predictions and
                          persist indicator columns back to the Excel log.
     3. Z-SCORE ANALYSIS — Diagnose calibration of the model via z-score buckets,
                          normality tests, and empirical-vs-normal filtering.
@@ -58,23 +58,9 @@ COL_SENTIMENT_SCORE = "sentiment_score"
 COL_CALIBRATED_WIN_RATE = "calibrated_win_rate"
 COL_LANDED_1STD = "landed_in_1std_interval"
 
-# Trade-simulation assumptions (applied to simulated P&L columns)
-COMMISSION_PER_CONTRACT = 0.65   # per option leg, charged at entry (positions held to expiry)
-EXTRA_SLIPPAGE_PCT = 0.0         # extra fraction of the quoted spread paid on top of bid/ask fills
+# Simulated fills use the recorded bid and ask without additional slippage.
+EXTRA_SLIPPAGE_PCT = 0.0
 _SECTOR_MAP = {}
-
-# Empirical |z| → directional accuracy lookup (from zscore_analysis findings)
-Z_ACCURACY_TABLE = [
-    (0.25, 0.824),
-    (0.50, 0.708),
-    (0.75, 0.647),
-    (1.00, 0.601),
-    (1.25, 0.560),
-    (1.50, 0.548),
-    (2.00, 0.520),
-    (3.00, 0.500),
-]
-
 
 # =============================================================================
 # SECTION 1: TRACKING  (from github_action_stock_pdf_tracking.py)
@@ -896,6 +882,8 @@ def update_trade_outcomes(df: pd.DataFrame) -> pd.DataFrame:
     for c in sim_cols:
         if c not in df.columns:
             df[c] = np.nan
+    for name in ('long_option', 'debit_spread', 'credit_spread'):
+        df[f'sim_{name}_net_pnl_per_contract'] = np.nan
 
     for idx in df.index[mask & df['sim_long_option_pnl'].isna() & df.get('atm_call_ask', pd.Series(index=df.index, dtype=float)).notna()]:
         r = df.loc[idx]
@@ -906,7 +894,6 @@ def update_trade_outcomes(df: pd.DataFrame) -> pd.DataFrame:
                 continue
             df.loc[idx, f'sim_{name}_pnl'] = pnl
             df.loc[idx, f'sim_{name}_legs'] = legs
-            df.loc[idx, f'sim_{name}_net_pnl_per_contract'] = pnl * 100 - COMMISSION_PER_CONTRACT * legs
             if name == 'credit_spread':
                 width = abs(r.get('otm_put_strike' if r['expected_price'] > r['current_price'] else 'otm_call_strike')
                             - r.get('otm_put_wing_strike' if r['expected_price'] > r['current_price'] else 'otm_call_wing_strike'))
@@ -1022,13 +1009,6 @@ def run_tracking(excel_path: str, save: bool = True, ticker_subset=None):
 # SECTION 2: INDICATOR & QUANTITATIVE STRATEGIES
 # =============================================================================
 
-def lookup_z_accuracy(abs_z: float) -> float:
-    for max_z, acc in Z_ACCURACY_TABLE:
-        if abs_z <= max_z:
-            return acc
-    return 0.50
-
-
 def load_indicator_data(path: str) -> pd.DataFrame:
     if not os.path.exists(path):
         print(f"ERROR: {path} not found. Run tracking stage first.")
@@ -1087,7 +1067,6 @@ def compute_quant_signals(df: pd.DataFrame) -> pd.DataFrame:
 
         strat = "NEUTRAL"
         direction = "NEUTRAL"
-        win_rate = 50.0
         reliability = "LOW"
         setup = "Hold / No clear options edge"
 
@@ -1097,21 +1076,18 @@ def compute_quant_signals(df: pd.DataFrame) -> pd.DataFrame:
         if score >= 0.70:
             strat = "BULLISH FLOW"
             direction = "UP"
-            win_rate = 60.6
             reliability = "HIGH"
-            target_pct = f"+{std_pct*100:.1f}%" if pd.notna(std_pct) else "+3-5%"
+            target_pct = f"+{std_pct*100:.1f}%" if pd.notna(std_pct) else "unavailable"
             setup = f"Long Stock / Bull Call Spread (Target move: {target_pct})"
         elif score <= 0.30:
             strat = "BEARISH FLOW"
             direction = "DOWN"
-            win_rate = 60.6
             reliability = "HIGH"
-            target_pct = f"-{std_pct*100:.1f}%" if pd.notna(std_pct) else "-3-5%"
+            target_pct = f"-{std_pct*100:.1f}%" if pd.notna(std_pct) else "unavailable"
             setup = f"Short Stock / Bear Put Spread (Target move: {target_pct})"
         elif (pd.notna(iv) and iv >= 0.35) or (pd.notna(std_pct) and std_pct >= 0.08):
             strat = "PREMIUM HARVEST"
             direction = "NEUTRAL"
-            win_rate = 74.6
             reliability = "HIGH"
             if pd.notna(p25) and pd.notna(p75):
                 setup = f"Sell Iron Condor / Credit Spread outside [${p25:.2f}, ${p75:.2f}]"
@@ -1124,28 +1100,25 @@ def compute_quant_signals(df: pd.DataFrame) -> pd.DataFrame:
         elif pd.notna(iv) and iv <= 0.20:
             strat = "VOLATILITY SQUEEZE"
             direction = "BREAKOUT"
-            win_rate = 55.0
             reliability = "MODERATE"
             setup = "Long Straddle / Call+Put Breakout (Compressed IV)"
         elif 0.60 <= score < 0.70:
             strat = "MILD BULLISH"
             direction = "UP"
-            win_rate = 53.5
             reliability = "MODERATE"
             setup = "Mild Call Flow / Watch for Breakout"
         elif 0.30 < score <= 0.40:
             strat = "MILD BEARISH"
             direction = "DOWN"
-            win_rate = 53.5
             reliability = "MODERATE"
             setup = "Mild Put Flow / Watch for Pullback"
 
         return pd.Series({
             COL_STRATEGY: strat,
             COL_IND_DIRECTION: direction,
-            COL_IND_CONFIDENCE: win_rate,
+            COL_IND_CONFIDENCE: np.nan,
             COL_IND_RELIABILITY: reliability,
-            COL_CALIBRATED_WIN_RATE: round(win_rate / 100.0, 3),
+            COL_CALIBRATED_WIN_RATE: np.nan,
             COL_ACTIONABLE: setup
         })
 
@@ -1159,7 +1132,7 @@ def compute_quant_signals(df: pd.DataFrame) -> pd.DataFrame:
 def _empty_indicator_result():
     return {
         "direction": "N/A",
-        "confidence": 0.0,
+        "confidence": None,
         "reliability": "N/A",
         "strategy": "NEUTRAL",
         "actionable": "N/A",
@@ -1191,13 +1164,12 @@ def compute_confidence(row: pd.Series, profiles: pd.DataFrame) -> dict:
 
     strat = row.get(COL_STRATEGY, "NEUTRAL")
     direction = row.get(COL_IND_DIRECTION, "NEUTRAL")
-    confidence = row.get(COL_IND_CONFIDENCE, 50.0)
     reliability = row.get(COL_IND_RELIABILITY, "LOW")
     setup = row.get(COL_ACTIONABLE, "Hold / No clear edge")
 
     return {
         "direction": direction,
-        "confidence": float(confidence),
+        "confidence": None,
         "reliability": reliability,
         "strategy": strat,
         "actionable": setup,
@@ -1219,12 +1191,15 @@ def save_indicator_columns(df: pd.DataFrame, scored_rows: list, excel_path: str)
     ]
     for col in target_cols:
         if col not in df.columns:
-            df[col] = np.nan
+            df[col] = None if col in (COL_IND_DIRECTION, COL_IND_RELIABILITY,
+                                     COL_STRATEGY, COL_ACTIONABLE) else np.nan
 
+    # Legacy confidence values were fixed assumptions, not measured outcomes.
+    df[COL_IND_CONFIDENCE] = np.nan
+    df[COL_CALIBRATED_WIN_RATE] = np.nan
     for row in scored_rows:
         idx = row["row_index"]
         df.at[idx, COL_IND_DIRECTION] = row.get("direction", "NEUTRAL")
-        df.at[idx, COL_IND_CONFIDENCE] = row.get("confidence", 50.0)
         df.at[idx, COL_IND_RELIABILITY] = row.get("reliability", "LOW")
         if "strategy" in row:
             df.at[idx, COL_STRATEGY] = row["strategy"]
@@ -1232,8 +1207,6 @@ def save_indicator_columns(df: pd.DataFrame, scored_rows: list, excel_path: str)
             df.at[idx, COL_ACTIONABLE] = row["actionable"]
         if "sentiment_score" in row:
             df.at[idx, COL_SENTIMENT_SCORE] = row["sentiment_score"]
-        if "confidence" in row:
-            df.at[idx, COL_CALIBRATED_WIN_RATE] = round(row["confidence"] / 100.0, 3)
 
     tmp_file = tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False)
     tmp_path = tmp_file.name
@@ -1248,14 +1221,17 @@ def display_indicator_results(results: pd.DataFrame, min_confidence: float):
         print("No predictions to display.")
         return
 
-    filtered = results[results["confidence"] >= min_confidence].copy()
+    if min_confidence > 0:
+        print("Confidence filtering is unavailable: no verified confidence estimates exist.")
+        return
+    filtered = results.copy()
     if filtered.empty:
         print(f"No predictions meet the minimum confidence of {min_confidence}%.")
         return
 
     bulls = filtered[filtered["strategy"] == "BULLISH FLOW"].sort_values("sentiment_score", ascending=False)
     bears = filtered[filtered["strategy"] == "BEARISH FLOW"].sort_values("sentiment_score", ascending=True)
-    harvest = filtered[filtered["strategy"] == "PREMIUM HARVEST"].sort_values("confidence", ascending=False)
+    harvest = filtered[filtered["strategy"] == "PREMIUM HARVEST"]
 
     print()
     print("=" * 105)
@@ -1268,9 +1244,9 @@ def display_indicator_results(results: pd.DataFrame, min_confidence: float):
 
     # 1. Bullish Flow Table
     if not bulls.empty:
-        print("--- TOP BULLISH MOMENTUM PICKS (Sentiment Flow: 60.6% Win Rate, +0.44% Alpha) ---")
-        print(f"  {'Ticker':<7s}  {'Price':>8s}  {'IV':>6s}  {'Skew':>7s}  {'PCR':>6s}  {'Score':>6s}  {'Win%':>6s}  {'Actionable Setup':<42s}")
-        print(f"  {'-'*7}  {'-'*8}  {'-'*6}  {'-'*7}  {'-'*6}  {'-'*6}  {'-'*6}  {'-'*42}")
+        print("--- TOP BULLISH MOMENTUM PICKS ---")
+        print(f"  {'Ticker':<7s}  {'Price':>8s}  {'IV':>6s}  {'Skew':>7s}  {'PCR':>6s}  {'Score':>6s}  {'Actionable Setup':<42s}")
+        print(f"  {'-'*7}  {'-'*8}  {'-'*6}  {'-'*7}  {'-'*6}  {'-'*6}  {'-'*42}")
         for _, r in bulls.head(10).iterrows():
             comp = r.get("components", {})
             skew_str = f"{comp['iv_skew']:+.3f}" if comp.get("iv_skew") is not None else "  N/A"
@@ -1278,14 +1254,14 @@ def display_indicator_results(results: pd.DataFrame, min_confidence: float):
             iv_str = f"{comp['atm_iv']:.1%}" if comp.get("atm_iv") is not None else "  N/A"
             setup_str = (r.get("actionable") or "")[:42]
             print(f"  {r['ticker']:<7s}  ${r['current_price']:>7.2f}  {iv_str:>6s}  {skew_str:>7s}  {pcr_str:>6s}  "
-                  f"{r['sentiment_score']:>5.2f}  {r['confidence']:>5.1f}%  {setup_str:<42s}")
+                  f"{r['sentiment_score']:>5.2f}  {setup_str:<42s}")
         print()
 
     # 2. Bearish Flow Table
     if not bears.empty:
-        print("--- TOP BEARISH MOMENTUM PICKS (Institutional Put Demand: 60.6% Win Rate, +0.40% Alpha) ---")
-        print(f"  {'Ticker':<7s}  {'Price':>8s}  {'IV':>6s}  {'Skew':>7s}  {'PCR':>6s}  {'Score':>6s}  {'Win%':>6s}  {'Actionable Setup':<42s}")
-        print(f"  {'-'*7}  {'-'*8}  {'-'*6}  {'-'*7}  {'-'*6}  {'-'*6}  {'-'*6}  {'-'*42}")
+        print("--- TOP BEARISH MOMENTUM PICKS ---")
+        print(f"  {'Ticker':<7s}  {'Price':>8s}  {'IV':>6s}  {'Skew':>7s}  {'PCR':>6s}  {'Score':>6s}  {'Actionable Setup':<42s}")
+        print(f"  {'-'*7}  {'-'*8}  {'-'*6}  {'-'*7}  {'-'*6}  {'-'*6}  {'-'*42}")
         for _, r in bears.head(10).iterrows():
             comp = r.get("components", {})
             skew_str = f"{comp['iv_skew']:+.3f}" if comp.get("iv_skew") is not None else "  N/A"
@@ -1293,21 +1269,21 @@ def display_indicator_results(results: pd.DataFrame, min_confidence: float):
             iv_str = f"{comp['atm_iv']:.1%}" if comp.get("atm_iv") is not None else "  N/A"
             setup_str = (r.get("actionable") or "")[:42]
             print(f"  {r['ticker']:<7s}  ${r['current_price']:>7.2f}  {iv_str:>6s}  {skew_str:>7s}  {pcr_str:>6s}  "
-                  f"{r['sentiment_score']:>5.2f}  {r['confidence']:>5.1f}%  {setup_str:<42s}")
+                  f"{r['sentiment_score']:>5.2f}  {setup_str:<42s}")
         print()
 
     # 3. Premium Harvest Table
     if not harvest.empty:
-        print("--- TOP VOLATILITY HARVEST PICKS (1.51x Overpricing, 74.6% Interval Win Rate) ---")
-        print(f"  {'Ticker':<7s}  {'Price':>8s}  {'IV':>6s}  {'ExpMove%':>9s}  {'Win%':>6s}  {'Actionable Options Setup':<50s}")
-        print(f"  {'-'*7}  {'-'*8}  {'-'*6}  {'-'*9}  {'-'*6}  {'-'*50}")
+        print("--- TOP VOLATILITY HARVEST PICKS ---")
+        print(f"  {'Ticker':<7s}  {'Price':>8s}  {'IV':>6s}  {'ExpMove%':>9s}  {'Actionable Options Setup':<50s}")
+        print(f"  {'-'*7}  {'-'*8}  {'-'*6}  {'-'*9}  {'-'*50}")
         for _, r in harvest.head(10).iterrows():
             comp = r.get("components", {})
             iv_str = f"{comp['atm_iv']:.1%}" if comp.get("atm_iv") is not None else "  N/A"
             exp_str = f"{comp['expected_std_pct']:.1%}" if comp.get("expected_std_pct") is not None else "  N/A"
             setup_str = (r.get("actionable") or "")[:50]
             print(f"  {r['ticker']:<7s}  ${r['current_price']:>7.2f}  {iv_str:>6s}  {exp_str:>9s}  "
-                  f"{r['confidence']:>5.1f}%  {setup_str:<50s}")
+                  f"{setup_str:<50s}")
         print()
 
     # Strategy breakdown
