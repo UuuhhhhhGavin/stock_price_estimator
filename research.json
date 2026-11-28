@@ -1,0 +1,289 @@
+{
+  "generated_at_utc": "2026-11-28T23:12:25.305766+00:00",
+  "data_as_of": "2026-11-28",
+  "methodology": {
+    "split_date": "2026-09-01",
+    "round_trip_cost_bps": 10
+  },
+  "historical_study": {
+    "status": "available",
+    "strategies": [
+      {
+        "key": "high_sentiment",
+        "label": "HIGH sentiment"
+      },
+      {
+        "key": "high_and_positive_momentum",
+        "label": "HIGH + positive momentum"
+      },
+      {
+        "key": "high_and_pdf_up",
+        "label": "HIGH + upward PDF"
+      }
+    ],
+    "results": {
+      "development": {
+        "eligible_rows": 5839,
+        "first_day": "2026-05-15",
+        "last_day": "2026-08-24",
+        "rules": {
+          "high_sentiment": {
+            "picks": 941,
+            "days": 15,
+            "gross_pct": 3.0988229415013726,
+            "net_pct": 2.9988229415013725,
+            "net_win_pct": 58.9248260472291,
+            "horizon_days": 16.555555555555557,
+            "matched_pct": 1.8560654928320905,
+            "excess_pct": 1.2427574486692823,
+            "net_excess_pct": 1.1427574486692822,
+            "monthly_excess_pct": {
+              "2026-05": 0.32285384742691253,
+              "2026-06": 0.6461575760677746,
+              "2026-07": 4.054525695321018,
+              "2026-08": 0.436324638915978
+            },
+            "monthly": [
+              {
+                "month": "2026-05",
+                "gross_excess_pct": 0.32285384742691253,
+                "dates": 2,
+                "picks": 149
+              },
+              {
+                "month": "2026-06",
+                "gross_excess_pct": 0.6461575760677746,
+                "dates": 7,
+                "picks": 524
+              },
+              {
+                "month": "2026-07",
+                "gross_excess_pct": 4.054525695321018,
+                "dates": 3,
+                "picks": 194
+              },
+              {
+                "month": "2026-08",
+                "gross_excess_pct": 0.436324638915978,
+                "dates": 3,
+                "picks": 74
+              }
+            ]
+          },
+          "high_and_positive_momentum": {
+            "picks": 381,
+            "days": 15,
+            "gross_pct": 1.9804082344433156,
+            "net_pct": 1.8804082344433155,
+            "net_win_pct": 57.292206599879236,
+            "horizon_days": 19.81111111111111,
+            "matched_pct": 2.306841922460986,
+            "excess_pct": -0.32643368801767053,
+            "net_excess_pct": -0.4264336880176706,
+            "monthly_excess_pct": {
+              "2026-05": -0.6219419208020761,
+              "2026-06": -1.1168397493807218,
+              "2026-07": 1.816193864771845,
+              "2026-08": -0.4277749424371288
+            },
+            "monthly": [
+              {
+                "month": "2026-05",
+                "gross_excess_pct": -0.6219419208020761,
+                "dates": 2,
+                "picks": 40
+              },
+              {
+                "month": "2026-06",
+                "gross_excess_pct": -1.1168397493807218,
+                "dates": 7,
+                "picks": 235
+              },
+              {
+                "month": "2026-07",
+                "gross_excess_pct": 1.816193864771845,
+                "dates": 3,
+                "picks": 72
+              },
+              {
+                "month": "2026-08",
+                "gross_excess_pct": -0.4277749424371288,
+                "dates": 3,
+                "picks": 34
+              }
+            ]
+          },
+          "high_and_pdf_up": {
+            "picks": 536,
+            "days": 15,
+            "gross_pct": 3.7218280106220867,
+            "net_pct": 3.6218280106220866,
+            "net_win_pct": 64.33217935937573,
+            "horizon_days": 18.88888888888889,
+            "matched_pct": 2.3250748819867186,
+            "excess_pct": 1.3967531286353678,
+            "net_excess_pct": 1.2967531286353677,
+            "monthly_excess_pct": {
+              "2026-05": -0.5809615529259538,
+              "2026-06": 0.7808067601577054,
+              "2026-07": 5.909275881855236,
+              "2026-08": -0.36008497709574133
+            },
+            "monthly": [
+              {
+                "month": "2026-05",
+                "gross_excess_pct": -0.5809615529259538,
+                "dates": 2,
+                "picks": 87
+              },
+              {
+                "month": "2026-06",
+                "gross_excess_pct": 0.7808067601577054,
+                "dates": 7,
+                "picks": 306
+              },
+              {
+                "month": "2026-07",
+                "gross_excess_pct": 5.909275881855236,
+                "dates": 3,
+                "picks": 109
+              },
+              {
+                "month": "2026-08",
+                "gross_excess_pct": -0.36008497709574133,
+                "dates": 3,
+                "picks": 34
+              }
+            ]
+          }
+        }
+      },
+      "holdout": {
+        "eligible_rows": 4141,
+        "first_day": "2026-09-03",
+        "last_day": "2026-11-17",
+        "rules": {
+          "high_sentiment": {
+            "picks": 729,
+            "days": 17,
+            "gross_pct": -1.6308072213666864,
+            "net_pct": -1.7308072213666865,
+            "net_win_pct": 37.412928848303636,
+            "horizon_days": 10.794117647058824,
+            "matched_pct": -2.009733020671674,
+            "excess_pct": 0.3789257993049872,
+            "net_excess_pct": 0.2789257993049871,
+            "monthly_excess_pct": {
+              "2026-09": 0.7959876845148826,
+              "2026-10": 0.4239173636556623,
+              "2026-11": 0.04839438408926998
+            },
+            "monthly": [
+              {
+                "month": "2026-09",
+                "gross_excess_pct": 0.7959876845148826,
+                "dates": 4,
+                "picks": 312
+              },
+              {
+                "month": "2026-10",
+                "gross_excess_pct": 0.4239173636556623,
+                "dates": 7,
+                "picks": 279
+              },
+              {
+                "month": "2026-11",
+                "gross_excess_pct": 0.04839438408926998,
+                "dates": 6,
+                "picks": 138
+              }
+            ]
+          },
+          "high_and_positive_momentum": {
+            "picks": 178,
+            "days": 15,
+            "gross_pct": -0.23060806929161717,
+            "net_pct": -0.3306080692916172,
+            "net_win_pct": 51.633322015674956,
+            "horizon_days": 13.233333333333334,
+            "matched_pct": -1.339116586467702,
+            "excess_pct": 1.1085085171760847,
+            "net_excess_pct": 1.0085085171760848,
+            "monthly_excess_pct": {
+              "2026-09": 0.03824264957677792,
+              "2026-10": 1.9819035804004796,
+              "2026-11": 0.650333024132701
+            },
+            "monthly": [
+              {
+                "month": "2026-09",
+                "gross_excess_pct": 0.03824264957677792,
+                "dates": 4,
+                "picks": 50
+              },
+              {
+                "month": "2026-10",
+                "gross_excess_pct": 1.9819035804004796,
+                "dates": 7,
+                "picks": 68
+              },
+              {
+                "month": "2026-11",
+                "gross_excess_pct": 0.650333024132701,
+                "dates": 4,
+                "picks": 60
+              }
+            ]
+          },
+          "high_and_pdf_up": {
+            "picks": 407,
+            "days": 17,
+            "gross_pct": -2.313392642018267,
+            "net_pct": -2.413392642018267,
+            "net_win_pct": 37.27290182482569,
+            "horizon_days": 12.27450980392157,
+            "matched_pct": -2.0782954358685335,
+            "excess_pct": -0.23509720614973348,
+            "net_excess_pct": -0.3350972061497336,
+            "monthly_excess_pct": {
+              "2026-09": 1.235385482534074,
+              "2026-10": -0.9515824555230529,
+              "2026-11": -0.3795195410033997
+            },
+            "monthly": [
+              {
+                "month": "2026-09",
+                "gross_excess_pct": 1.235385482534074,
+                "dates": 4,
+                "picks": 185
+              },
+              {
+                "month": "2026-10",
+                "gross_excess_pct": -0.9515824555230529,
+                "dates": 7,
+                "picks": 149
+              },
+              {
+                "month": "2026-11",
+                "gross_excess_pct": -0.3795195410033997,
+                "dates": 6,
+                "picks": 73
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "tracking": {
+    "snapshot_runs": 0,
+    "observations": 0,
+    "complete_price_bars": 0,
+    "option_request_timestamps": 0,
+    "latest_snapshot_utc": null,
+    "latest_run_rows": 0,
+    "high_up_observations": 0,
+    "resolved_high_up": 0,
+    "monthly_high_up": []
+  }
+}

@@ -3,90 +3,180 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>S&P 500 Options Insights</title>
+<title>Market Signal Lab</title>
 <style>
-:root{--primary:#667eea;--bg:#f0f4f8;--card:#fff;--text:#1a1a2e;--muted:#666;--border:#e0e0e0;--shadow:0 4px 12px rgba(0,0,0,.05)}
+:root{--primary:#0b756c;--bg:#f3f6f5;--card:#fff;--text:#172d32;--muted:#607579;--border:#dce7e5;--shadow:0 8px 26px rgba(25,65,58,.045)}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:2rem}
-.container{max-width:1400px;margin:0 auto}
-header,.panel{background:var(--card);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
-h1{color:var(--primary);font-size:2.2rem}
-h2{margin-bottom:1rem}
-h3{margin:1rem 0 .5rem}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(ellipse at top right,#e3f2ed 0,transparent 36rem),var(--bg);color:var(--text);line-height:1.55;padding:2rem}
+.container{max-width:1440px;margin:0 auto}
+header,.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:1.5rem;margin-bottom:1.25rem;box-shadow:var(--shadow)}
+header{padding:2rem}
+h1{color:var(--text);font-size:clamp(1.9rem,3vw,2.7rem);letter-spacing:-.045em;line-height:1.15}
+h2{font-size:1.18rem;letter-spacing:-.025em;margin-bottom:.75rem}
+h3{font-size:1rem;margin:1rem 0 .5rem}
 .subtitle{color:var(--muted)}
+.eyebrow{display:flex;align-items:center;gap:.45rem;color:var(--primary);font-size:.72rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:.7rem}
+.dot{width:.5rem;height:.5rem;border-radius:50%;background:#20aa92}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem}
+.hero-top .subtitle{max-width:46rem;margin-top:.7rem}
+.hero-tag{font-size:.75rem;white-space:nowrap;color:#31675d;background:#e8f6f0;border:1px solid #cae9dd;padding:.45rem .8rem;border-radius:999px;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1.25rem}
-.stat-card{background:var(--primary);color:#fff;padding:1.1rem;border-radius:10px;text-align:center}
-.stat-label{font-size:.85rem;opacity:.9}
-.stat-value{font-size:1.7rem;font-weight:700}
-.stat-note{font-size:.75rem;opacity:.8}
-.tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
-.tab{padding:.7rem 1.4rem;background:var(--card);color:var(--primary);border:2px solid var(--primary);border-radius:8px;cursor:pointer;font-weight:600;font-size:1rem}
-.tab.active{background:var(--primary);color:#fff}
+.stat-card{background:#f7faf9;color:var(--text);padding:1rem;border:1px solid #e6eeec;border-radius:12px}
+.stat-label{font-size:.76rem;font-weight:650;color:var(--muted)}
+.stat-value{font-size:1.55rem;font-weight:750;letter-spacing:-.04em;margin:.2rem 0}
+.stat-note{font-size:.73rem;color:var(--muted)}
+.tabs{display:flex;gap:.45rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{padding:.65rem 1rem;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:10px;cursor:pointer;font-weight:700;font-size:.9rem}
+.tab:hover{background:#e5efec;color:var(--text)}
+.tab.active{background:#173f3b;color:#fff}
 .tab-content{display:none}
 .tab-content.active{display:block}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:1.5rem}
-.sub{background:#f3f4f6;padding:1rem;border-radius:10px;overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th{background:var(--primary);color:#fff;padding:.6rem;text-align:left;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:1.25rem}
+.grid2>* , .grid3>*{min-width:0}
+.sub{background:#f7faf9;padding:1rem;border:1px solid #e8efed;border-radius:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{background:#f6faf8;color:#526b67;padding:.75rem .7rem;text-align:left;white-space:nowrap;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase}
 #dataTable th{cursor:pointer}
-td{padding:.5rem .6rem;border-bottom:1px solid #e8ecff;white-space:nowrap}
-tbody tr:nth-child(even){background:#fafafa}
-input,select,button{padding:.65rem .9rem;border:2px solid var(--border);border-radius:6px;font-size:.95rem}
-button{background:var(--primary);color:#fff;border:none;cursor:pointer;font-weight:600}
+td{padding:.72rem .7rem;border-bottom:1px solid #edf2f0;white-space:nowrap}
+tbody tr:hover{background:#f8fbfa}
+input,select,button{font:inherit;padding:.65rem .9rem;border:1px solid var(--border);border-radius:9px;font-size:.9rem}
+input,select{background:#fff;color:var(--text)}
+button{background:var(--primary);color:#fff;border:none;cursor:pointer;font-weight:650}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #68c4b5;outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
 .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-bottom:1rem}
-.badge{display:inline-block;padding:.15rem .55rem;border-radius:4px;font-size:.75rem;font-weight:700;color:#fff}
-.b-bull{background:#16a34a}.b-bear{background:#dc2626}.b-harvest{background:#2563eb}.b-squeeze{background:#9333ea}.b-neutral{background:#6b7280}
-.pos{color:#16a34a;font-weight:600}.neg{color:#dc2626;font-weight:600}
-.bar{height:18px;background:#e0e0e0;border-radius:9px;overflow:hidden;flex:1}
+.badge{display:inline-block;padding:.18rem .55rem;border-radius:6px;font-size:.72rem;font-weight:700;color:#fff}
+.b-bull{background:#14805c}.b-bear{background:#a34343}.b-harvest{background:#376d9a}.b-squeeze{background:#7759a0}.b-neutral{background:#738481}
+.pos{color:#087a56;font-weight:700}.neg{color:#ad4d42;font-weight:700}
+.bar{height:10px;background:#e7efec;border-radius:9px;overflow:hidden;flex:1}
 .bar>div{height:100%;background:var(--primary)}
 .row{display:flex;align-items:center;gap:1rem;margin-bottom:.5rem}
 .row .label{width:180px;font-weight:600}.row .count{width:60px;text-align:right;font-weight:700}
 .pagination{display:flex;justify-content:center;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
-.pagination button.active{background:#4c5fd0}
+.pagination button.active{background:#173f3b}
 .table-wrap{overflow-x:auto}
 .muted{color:var(--muted)}
-.error{background:#fff0f0;border-left:4px solid #e74c3c;padding:1rem;color:#e74c3c;border-radius:6px}
+.error{background:#fff3ef;border:1px solid #f3d6cc;padding:1rem;color:#97432f;border-radius:10px}
 .footer{text-align:center;color:var(--muted);font-size:.9rem}
 .note{font-size:.85rem;color:var(--muted);margin-top:.5rem}
-@media(max-width:900px){.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}body{padding:1rem}}
+.research-intro{display:flex;justify-content:space-between;align-items:center;gap:2rem;background:linear-gradient(115deg,#edf8f3,#fff 68%)}
+.research-intro h2{font-size:1.65rem;line-height:1.2}
+.research-intro p{max-width:51rem;color:#4f6b65}
+.research-chip{color:#386c62;background:#fff;border:1px solid #cfe7de;padding:.6rem .8rem;border-radius:10px;font-size:.76rem;font-weight:700;white-space:nowrap}
+.tracking-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;margin-bottom:1.25rem}
+.tracking-card{background:#fff;border:1px solid var(--border);border-radius:15px;padding:1.05rem 1.1rem;box-shadow:var(--shadow)}
+.tracking-label{color:var(--muted);font-size:.76rem;font-weight:700}
+.tracking-value{font-size:1.7rem;line-height:1.2;letter-spacing:-.04em;font-weight:750;margin:.4rem 0}
+.tracking-detail{color:var(--muted);font-size:.75rem}
+.panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1rem}
+.panel-heading h2{margin-bottom:.2rem}
+.tag{display:inline-block;background:#eff6f3;color:#4c6c63;border:1px solid #dfece7;padding:.3rem .6rem;border-radius:6px;font-size:.72rem;font-weight:700;white-space:nowrap}
+.disclaimer{border-left:3px solid #d0a44c;background:#fbf8ef;color:#705b2a;border-radius:0 8px 8px 0;padding:.8rem 1rem;font-size:.83rem;margin-top:1rem}
+.empty-state{border:1px dashed #cbded8;border-radius:12px;background:#f8fbfa;padding:1.35rem;color:var(--muted);font-size:.9rem}
+.empty-state strong{display:block;color:var(--text);margin-bottom:.2rem}
+.trend-track{display:inline-block;vertical-align:middle;position:relative;width:90px;height:7px;margin-left:.6rem;background:linear-gradient(to right,#edf2f0 49.5%,#a7bbb5 49.5%,#a7bbb5 50.5%,#edf2f0 50.5%);border-radius:5px}
+.trend-fill{position:absolute;height:7px;border-radius:4px;background:#27a37e}
+.trend-fill.down{background:#cf8073}
+.metric-small{display:block;font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.details{color:var(--muted);font-size:.86rem}
+.details summary{color:var(--text);font-weight:700;cursor:pointer}
+.details p{margin-top:.75rem}
+.scroll-hint{display:none}
+[hidden]{display:none!important}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.tracking-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body{padding:1rem}}
+@media(max-width:600px){header,.panel{padding:1.1rem}.hero-top,.research-intro,.panel-heading{flex-direction:column;align-items:flex-start}.tracking-grid{gap:.65rem}.tracking-card{padding:.85rem}.tracking-value{font-size:1.4rem}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.tabs{gap:.25rem}.tab{font-size:.82rem;padding:.6rem .7rem}.scroll-hint{display:block;color:var(--muted);font-size:.75rem;margin:.5rem 0}}
 </style>
 </head>
 <body>
 <div class="container">
 <header>
-  <h1>S&amp;P 500 Options Insights</h1>
-  <p class="subtitle">Directional flow &amp; volatility premium signals, updated daily via GitHub Actions</p>
+  <div class="hero-top">
+    <div><div class="eyebrow"><span class="dot"></span> S&amp;P 500 · Signal Lab</div>
+      <h1>A clearer view of the signals.</h1>
+      <p class="subtitle">Follow options-derived stock sentiment, research how it changes over time, and track the data being collected for paper-trading analysis.</p></div>
+    <div class="hero-tag">RESEARCH &amp; PAPER TRADING</div>
+  </div>
   <div class="stats">
-    <div class="stat-card"><div class="stat-label">Sentiment Long/Short Win Rate</div><div class="stat-value" id="mWin">-</div><div class="stat-note">top/bottom 20% by score</div></div>
-    <div class="stat-card"><div class="stat-label">Alpha per Trade</div><div class="stat-value" id="mAlpha">-</div><div class="stat-note" id="mAlphaAnn"></div></div>
-    <div class="stat-card"><div class="stat-label">Options Overpricing Ratio</div><div class="stat-value" id="mOver">-</div><div class="stat-note">expected vs realized move</div></div>
-    <div class="stat-card"><div class="stat-label">Premium Harvest Hit Rate</div><div class="stat-value" id="mHarvest">-</div><div class="stat-note">stayed within 1&sigma; band</div></div>
+    <div class="stat-card"><div class="stat-label">Long/Short Win Rate</div><div class="stat-value" id="mWin">-</div><div class="stat-note">in-sample proxy, no costs</div></div>
+    <div class="stat-card"><div class="stat-label">Long/Short Return Proxy</div><div class="stat-value" id="mAlpha">-</div><div class="stat-note">gross; not benchmark-adjusted</div></div>
+    <div class="stat-card"><div class="stat-label">Expected / Realized Move</div><div class="stat-value" id="mOver">-</div><div class="stat-note">ratio of sample averages</div></div>
+    <div class="stat-card"><div class="stat-label">1&sigma; Interval Hit Rate</div><div class="stat-value" id="mHarvest">-</div><div class="stat-note">not a strategy return</div></div>
     <div class="stat-card"><div class="stat-label">Raw PDF Direction Accuracy</div><div class="stat-value" id="mDir">-</div><div class="stat-note">realized rows only</div></div>
     <div class="stat-card"><div class="stat-label">Records / Stocks</div><div class="stat-value" id="mRecords">-</div><div class="stat-note" id="mUpdated"></div></div>
   </div>
 </header>
 
-<div class="tabs">
-  <button class="tab active" data-tab="picks">Daily Picks</button>
-  <button class="tab" data-tab="perf">Strategy Performance</button>
-  <button class="tab" data-tab="inspect">Stock Inspector &amp; Dataset</button>
-</div>
+<div id="globalError" class="error" role="alert" hidden></div>
+<nav class="tabs" aria-label="Dashboard sections">
+  <button class="tab active" data-tab="research" aria-pressed="true">Research &amp; tracking</button>
+  <button class="tab" data-tab="picks" aria-pressed="false">Daily signals</button>
+  <button class="tab" data-tab="perf" aria-pressed="false">Model diagnostics</button>
+  <button class="tab" data-tab="inspect" aria-pressed="false">Stock explorer</button>
+</nav>
 
-<section id="picks" class="tab-content active">
-  <div class="panel"><h2>Active Strategy Mix</h2><div id="stratMix"></div></div>
+<section id="research" class="tab-content active">
+  <div class="panel research-intro">
+    <div><div class="eyebrow"><span class="dot"></span> Signal health</div>
+      <h2>Is the edge holding up?</h2>
+      <p>Explore how historical signal cohorts compare with their matched universe, and follow the point-in-time observations being collected for more reliable research.</p></div>
+    <div class="research-chip">EXPLORATORY · NOT A PORTFOLIO BACKTEST</div>
+  </div>
+  <div id="researchStatus" class="empty-state" role="status">Loading research data…</div>
+  <div id="researchContent" hidden>
+    <div class="tracking-grid">
+      <div class="tracking-card"><div class="tracking-label">Snapshot runs</div><div class="tracking-value" id="rRuns">—</div><div class="tracking-detail" id="rLastRun">Waiting for first archive</div></div>
+      <div class="tracking-card"><div class="tracking-label">Observations captured</div><div class="tracking-value" id="rObservations">—</div><div class="tracking-detail">unique archived observations</div></div>
+      <div class="tracking-card"><div class="tracking-label">Complete price bars</div><div class="tracking-value" id="rBars">—</div><div class="tracking-detail" id="rBarsDetail">open / high / low / close</div></div>
+      <div class="tracking-card"><div class="tracking-label">Option request timestamps</div><div class="tracking-value" id="rOptionTimes">—</div><div class="tracking-detail" id="rOptionDetail">request timing, not quote age</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-heading"><div><div class="eyebrow">Point-in-time collection</div><h2>Archived signal outcomes</h2>
+        <p class="note">HIGH UP observations from saved snapshots, matched to subsequently recorded expiration prices.</p></div><span class="tag" id="rResolution">Awaiting data</span></div>
+      <div id="archiveOutcomes"></div>
+      <p class="note">These are row-weighted, gross snapshot-to-expiration price proxies. Only matching source observations and prices can resolve; missing or overwritten records remain unresolved. Changes are versus the previous observed month, and prior months can change as outcomes mature. These are not Alpaca fills, account returns, or the bot's sell rule; overlapping observations are not independent.</p>
+    </div>
+    <div id="historicalSection">
+      <div class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">Historical comparison</div><h2>Post-split signal cohorts</h2>
+          <p class="note" id="studyPeriod"></p></div><span class="tag">EXPLORATORY</span></div>
+        <p class="scroll-hint">Swipe horizontally to see all columns.</p>
+        <div id="studyTable" class="table-wrap"></div>
+        <div class="disclaimer">Historical scores may have been recomputed and timestamps do not prove executable prices. This compares date-weighted snapshot-to-expiration proxies—not the paper bot's positions or actual fills. The HIGH label and its confidence score are fixed model assumptions, not validated probabilities.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">Improvement &amp; decay</div><h2>Monthly signal drift</h2>
+          <p class="note">Gross excess over the eligible same-date, same-expiration universe. Change compares the previous observed month, not necessarily the previous calendar month.</p></div><span class="tag">RELATIVE RETURN PROXY</span></div>
+        <p class="scroll-hint">Swipe horizontally to see all columns.</p>
+        <div id="trendTable" class="table-wrap"></div>
+        <p class="note">Sample sizes and eligible dates vary by rule and month. Overlapping outcomes and shared market moves make observations dependent; changes alone do not establish an edge.</p>
+      </div>
+    </div>
+    <div id="historicalError" class="error" role="status" hidden></div>
+    <div class="panel">
+      <details class="details"><summary>How to read this research</summary>
+        <p id="methodologyText"></p>
+        <p>Archived outcomes use the saved signal rather than a subsequently recomputed score, but remain price proxies. Actual trading evaluation needs execution-time quotes, fills, fees, position history, and a comparable benchmark. Snapshot files contain market data, not account orders, and are public when this repository is public.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="picks" class="tab-content">
+  <div class="panel"><h2>Latest Pending Strategy Mix</h2><p class="note">These are analytics, not orders. Dates can vary by ticker; the paper bot trades stocks only.</p><div id="stratMix"></div></div>
   <div class="grid3">
     <div class="panel"><h2>Top Bullish Flow</h2><div class="table-wrap"><table id="bullTable"></table></div></div>
     <div class="panel"><h2>Top Bearish Flow</h2><div class="table-wrap"><table id="bearTable"></table></div></div>
   </div>
   <div class="panel"><h2>Top Premium Harvest</h2><div class="table-wrap"><table id="harvestTable"></table></div>
     <p class="note">Setup sells premium outside the market-implied 25th-75th percentile band; the 1&sigma; range is shown for reference.</p></div>
-  <div class="panel"><h2>Highest Confidence Signals</h2><div class="table-wrap"><table id="topTable"></table></div></div>
+  <div class="panel"><h2>Highest Model Scores</h2><div class="table-wrap"><table id="topTable"></table></div>
+    <p class="note">Model scores are fixed classification assumptions, not calibrated win probabilities.</p></div>
 </section>
 
 <section id="perf" class="tab-content">
-  <div class="panel"><h2>Edge Analytics</h2>
+  <div class="panel"><h2>In-sample Diagnostics</h2>
+    <p class="note">Retrospective summaries use overlapping observations and are not an execution or portfolio backtest.</p>
     <div class="grid2">
       <div class="sub"><h3>Expected vs Realized Move</h3><div id="moveCompare"></div></div>
       <div class="sub"><h3>Calibration</h3><div id="calib"></div></div>
@@ -173,7 +263,7 @@ function renderPicks(s) {
   renderTable('bullTable', flowH, pickRows(s.top_bullish_picks, 'flow'));
   renderTable('bearTable', flowH, pickRows(s.top_bearish_picks, 'flow'));
   renderTable('harvestTable', ['Ticker', 'Price', 'ATM IV', 'Exp. Move', '±1σ Range', 'Sell Outside (25-75%)', 'Expiry'], pickRows(s.top_premium_harvest_picks, 'harvest'));
-  renderTable('topTable', ['Ticker', 'Strategy', 'Win Prob', 'Price', 'Setup', 'Expiry'], pickRows(s.top_confident_predictions, 'top'));
+  renderTable('topTable', ['Ticker', 'Strategy', 'Model Score', 'Price', 'Setup', 'Expiry'], pickRows(s.top_confident_predictions, 'top'));
 
   const dist = s.strategy_distribution || {};
   const total = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
@@ -186,7 +276,6 @@ function renderMetrics(result, s) {
   const p = s.strategy_performance || {};
   $('mWin').textContent = pct(p.sentiment_win_rate_pct, 1);
   $('mAlpha').textContent = p.sentiment_long_short_alpha_pct == null ? '-' : `${fmt(p.sentiment_long_short_alpha_pct, 2)}%`;
-  $('mAlphaAnn').textContent = p.sentiment_annualized_alpha_pct == null ? '' : `~${fmt(p.sentiment_annualized_alpha_pct, 1)}% annualized, Sharpe ${fmt(p.sentiment_sharpe_ratio, 2)}`;
   $('mOver').textContent = p.option_overpricing_factor == null ? '-' : `${fmt(p.option_overpricing_factor, 2)}x`;
   $('mHarvest').textContent = pct(p.premium_harvest_win_rate_pct, 1);
   $('mDir').textContent = pct(s.directional_accuracy_pct, 1);
@@ -198,7 +287,7 @@ function renderMetrics(result, s) {
   const cmp = [['Avg expected 1σ move', s.avg_expected_std_pct == null ? null : s.avg_expected_std_pct * 100],
                ['Avg absolute error vs forecast', s.avg_abs_error_pct]];
   $('moveCompare').innerHTML = `<table><tbody>${cmp.map(([k, v]) => `<tr><td>${k}</td><td>${pct(v)}</td></tr>`).join('')}
-    <tr><td>Overpricing ratio</td><td>${p.option_overpricing_factor == null ? '-' : fmt(p.option_overpricing_factor) + 'x'}</td></tr></tbody></table>`;
+    <tr><td>Expected / realized ratio</td><td>${p.option_overpricing_factor == null ? '-' : fmt(p.option_overpricing_factor) + 'x'}</td></tr></tbody></table>`;
   const calib = [['Realized evaluations', fmt(p.total_realized_evaluations)], ['50% interval hit rate', pct(s.interval_hit_rate_pct)],
                  ['1σ interval hit rate', pct(s.std1_interval_hit_rate_pct)], ['Median z-score', fmt(s.median_z_score)]];
   $('calib').innerHTML = `<table><tbody>${calib.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>`;
@@ -221,6 +310,109 @@ function renderStatistics(st) {
   if (Array.isArray(st.feature_correlations_accuracy))
     renderTable('accTable', ['Feature', 'r', 'p'], st.feature_correlations_accuracy.map(i =>
       `<tr><td>${esc(i.feature)}</td><td>${fmt(i.r, 4)}</td><td>${fmt(i.p, 4)}</td></tr>`));
+}
+
+const isNumber = v => typeof v === 'number' && Number.isFinite(v);
+const researchNumber = (v, digits = 0) => isNumber(v) ? fmt(v, digits) : '—';
+const researchPct = (v, signed = false) => isNumber(v)
+  ? `${signed && v > 0 ? '+' : ''}${fmt(v, 2)}%` : '—';
+const researchPoints = v => isNumber(v) ? `${v > 0 ? '+' : ''}${fmt(v, 2)} pp` : '—';
+const signalClass = v => !isNumber(v) || v === 0 ? '' : (v > 0 ? 'pos' : 'neg');
+const researchDateTime = value => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toLocaleString();
+};
+
+function renderResearch(result) {
+  if (!result || !result.tracking || !result.methodology || !result.historical_study)
+    throw new Error('Research data has an unexpected format');
+  const t = result.tracking, method = result.methodology;
+  $('rRuns').textContent = researchNumber(t.snapshot_runs);
+  $('rObservations').textContent = researchNumber(t.observations);
+  $('rBars').textContent = researchNumber(t.complete_price_bars);
+  $('rOptionTimes').textContent = researchNumber(t.option_request_timestamps);
+  $('rBarsDetail').textContent = `${researchNumber(t.complete_price_bars)} of ${researchNumber(t.observations)} with open / high / low / close`;
+  $('rOptionDetail').textContent = `${researchNumber(t.option_request_timestamps)} of ${researchNumber(t.observations)}; request time, not quote age`;
+  const last = researchDateTime(t.latest_snapshot_utc);
+  $('rLastRun').textContent = last ? `Latest: ${last} (local time)` : 'No archived runs yet';
+  $('rResolution').textContent = `${researchNumber(t.resolved_high_up)} resolved / ${researchNumber(t.high_up_observations)} HIGH UP`;
+
+  const archive = Array.isArray(t.monthly_high_up) ? [...t.monthly_high_up].sort((a, b) => String(a.month).localeCompare(String(b.month))) : [];
+  let priorWin = null, priorReturn = null;
+  const archiveRows = archive.map(row => {
+    const winDelta = isNumber(row.win_pct) && isNumber(priorWin) ? row.win_pct - priorWin : null;
+    const returnDelta = isNumber(row.mean_return_pct) && isNumber(priorReturn) ? row.mean_return_pct - priorReturn : null;
+    if (isNumber(row.win_pct)) priorWin = row.win_pct;
+    if (isNumber(row.mean_return_pct)) priorReturn = row.mean_return_pct;
+    return `<tr><td>${esc(row.month)}</td><td>${researchNumber(row.observations)}</td><td>${researchPct(row.win_pct)}</td><td class="${signalClass(winDelta)}">${researchPoints(winDelta)}</td><td class="${signalClass(row.mean_return_pct)}">${researchPct(row.mean_return_pct, true)}</td><td class="${signalClass(returnDelta)}">${researchPoints(returnDelta)}</td></tr>`;
+  });
+  $('archiveOutcomes').innerHTML = archive.length
+    ? `<p class="scroll-hint">Swipe horizontally to see all columns.</p><div class="table-wrap"><table><thead><tr><th>Archive month</th><th>Resolved observations</th><th>Positive price moves</th><th>Win rate change (pp)</th><th>Mean gross price move</th><th>Move change (pp)</th></tr></thead><tbody>${archiveRows.join('')}</tbody></table></div>`
+    : `<div class="empty-state"><strong>No matured archived HIGH UP outcomes yet.</strong> Results will appear after snapshots are recorded and matching expiration outcomes become available.</div>`;
+
+  $('methodologyText').textContent = `The fixed post-split study begins ${method.split_date || '—'}, with an illustrative ${researchNumber(method.round_trip_cost_bps, 1)} bps round-trip cost. Historical logged times are assumed UTC and NYSE calendar coverage is limited. The historical comparison is retrospective, its outcomes overlap, and missing records may bias results.`;
+  const historical = result.historical_study;
+  if (historical.status !== 'available' || !historical.results || !historical.results.holdout) {
+    $('historicalSection').hidden = true;
+    $('historicalError').hidden = false;
+    $('historicalError').textContent = `Historical study unavailable: ${historical.message || 'research results were not generated'}.`;
+  } else {
+    $('historicalSection').hidden = false;
+    $('historicalError').hidden = true;
+    const holdout = historical.results.holdout, rules = holdout.rules || {};
+    if (!Array.isArray(historical.strategies) || !historical.strategies.length ||
+        historical.strategies.some(item => typeof item.key !== 'string' || typeof item.label !== 'string'))
+      throw new Error('Research strategy metadata is missing');
+    const researchRules = historical.strategies;
+    $('studyPeriod').textContent = `Post-split: ${holdout.first_day || '—'} to ${holdout.last_day || '—'} · ${researchNumber(holdout.eligible_rows)} common-eligible observations · ${researchNumber(method.round_trip_cost_bps, 1)} bps assumed round-trip cost · data as of ${result.data_as_of || '—'}`;
+    const rows = researchRules.map(({key, label}) => {
+      const metric = rules[key];
+      if (!metric) return `<tr><td><strong>${esc(label)}</strong></td><td colspan="5" class="muted">Not enough eligible observations.</td></tr>`;
+      return `<tr><td><strong>${esc(label)}</strong></td><td>${researchNumber(metric.picks)} / ${researchNumber(metric.days)}</td><td>${researchPct(metric.net_win_pct)}</td><td class="${signalClass(metric.net_pct)}">${researchPct(metric.net_pct, true)}</td><td>${researchPct(metric.matched_pct, true)}</td><td class="${signalClass(metric.net_excess_pct)}">${researchPct(metric.net_excess_pct, true)}</td></tr>`;
+    });
+    $('studyTable').innerHTML = `<table><thead><tr><th>Signal cohort</th><th>Picks / dates</th><th>Net win rate</th><th>Net mean move</th><th>Matched universe gross</th><th>Net excess vs gross</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+    const byRule = Object.fromEntries(researchRules.map(({key}) => [
+      key, new Map((Array.isArray(rules[key]?.monthly) ? rules[key].monthly : []).map(row => [row.month, row]))
+    ]));
+    const months = [...new Set(Object.values(byRule).flatMap(map => [...map.keys()]))].sort();
+    const baseline = researchRules[0];
+    const trendValues = months.map(month => byRule[baseline.key].get(month)?.gross_excess_pct).filter(isNumber);
+    const scale = Math.max(0.01, ...trendValues.map(Math.abs));
+    let previous = null;
+    const cell = item => item && isNumber(item.gross_excess_pct)
+      ? `<span class="${signalClass(item.gross_excess_pct)}">${researchPct(item.gross_excess_pct, true)}</span><span class="metric-small">${researchNumber(item.picks)} observations · ${researchNumber(item.dates)} dates</span>`
+      : '—';
+    const trends = months.map(month => {
+      const current = byRule[baseline.key].get(month);
+      const value = current?.gross_excess_pct;
+      const delta = isNumber(value) && isNumber(previous) ? value - previous : null;
+      if (isNumber(value)) previous = value;
+      const width = isNumber(value) ? Math.min(Math.abs(value) / scale * 50, 50) : 0;
+      const left = isNumber(value) && value < 0 ? 50 - width : 50;
+      const bar = isNumber(value) ? `<span class="trend-track" aria-hidden="true"><span class="trend-fill${value < 0 ? ' down' : ''}" style="left:${left}%;width:${width}%"></span></span>` : '';
+      const variants = researchRules.slice(1).map(item => `<td>${cell(byRule[item.key].get(month))}</td>`).join('');
+      return `<tr><td><strong>${esc(month)}</strong></td><td>${cell(current)}${bar}</td><td class="${signalClass(delta)}">${researchPoints(delta)}</td>${variants}</tr>`;
+    });
+    $('trendTable').innerHTML = trends.length
+      ? `<table><thead><tr><th>Month</th><th>${esc(baseline.label)}</th><th>Change vs prior observed month (pp)</th>${researchRules.slice(1).map(item => `<th>${esc(item.label)}</th>`).join('')}</tr></thead><tbody>${trends.join('')}</tbody></table>`
+      : `<div class="empty-state"><strong>No historical trend available yet.</strong> Monthly comparisons appear when eligible outcomes are available.</div>`;
+  }
+  $('researchStatus').hidden = true;
+  $('researchContent').hidden = false;
+}
+
+async function loadResearch() {
+  try {
+    const response = await fetch('./research.json');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    renderResearch(await response.json());
+  } catch (error) {
+    console.error(error);
+    $('researchStatus').className = 'error';
+    $('researchStatus').textContent = `Research data could not be loaded: ${error.message}. Generate research.json with scripts/generate_research_json.py.`;
+  }
 }
 
 const yn = v => v === 1 || v === true ? 'Yes' : (v === 0 || v === false ? 'No' : '-');
@@ -316,6 +508,8 @@ function applyDropdownFilters() {
 function bindEvents() {
   document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
     document.querySelectorAll('.tab, .tab-content').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(e => e.setAttribute('aria-pressed', 'false'));
+    t.setAttribute('aria-pressed', 'true');
     t.classList.add('active'); $(t.dataset.tab).classList.add('active');
   });
   $('stockSelector').onchange = function () {
@@ -363,6 +557,8 @@ async function loadData() {
     displayTable();
   } catch (e) {
     console.error(e);
+    $('globalError').hidden = false;
+    $('globalError').textContent = `Main dataset could not be loaded: ${e.message}.`;
     $('loading').style.display = 'none';
     $('errorDiv').style.display = 'block';
     $('errorDiv').textContent = `Error loading data: ${e.message}. Make sure data.json is next to this file.`;
@@ -370,7 +566,7 @@ async function loadData() {
 }
 
 bindEvents();
-window.addEventListener('load', loadData);
+window.addEventListener('load', () => { loadData(); loadResearch(); });
 </script>
 </body>
 </html>
