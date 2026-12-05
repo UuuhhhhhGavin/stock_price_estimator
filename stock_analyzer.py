@@ -113,18 +113,33 @@ def single_ticker_history_to_bulk_frame(ticker: str, hist: pd.DataFrame) -> pd.D
     return frame
 
 
-def bulk_get_history(tickers, period='1d', retries=5, delay=5):
-    for i in range(retries):
-        try:
-            return yf.download(tickers, period=period)
-        except YFRateLimitError:
-            wait = delay * (2 ** i)
-            print(f'Rate limit hit for bulk download, waiting {wait} seconds')
-            time.sleep(wait)
-        except Exception as e:
-            print(f'Other error for bulk download: {e}')
-            break
-    return None
+def bulk_get_history(tickers, period='1d', retries=5, delay=5, chunk_size=50):
+    """Download in small sequential chunks; yfinance returns empty frames (not
+    exceptions) when Yahoo rate-limits, so empty results are retried too."""
+    tickers = list(tickers)
+    frames = []
+    for start in range(0, len(tickers), chunk_size):
+        chunk = tickers[start:start + chunk_size]
+        for i in range(retries):
+            try:
+                df = yf.download(chunk, period=period, progress=False, threads=False)
+                if df is not None and not df.empty:
+                    frames.append(df)
+                    break
+                wait = delay * (2 ** i)
+                print(f'Empty bulk download for chunk {start // chunk_size + 1}, waiting {wait} seconds')
+                time.sleep(wait)
+            except YFRateLimitError:
+                wait = delay * (2 ** i)
+                print(f'Rate limit hit for bulk download, waiting {wait} seconds')
+                time.sleep(wait)
+            except Exception as e:
+                print(f'Other error for bulk download: {e}')
+                break
+        time.sleep(1)
+    if not frames:
+        return None
+    return pd.concat(frames, axis=1)
 
 
 def extract_ticker_history(bulk_df, ticker):
