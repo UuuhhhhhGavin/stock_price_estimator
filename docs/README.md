@@ -59,7 +59,7 @@ docs/index.html                             ← deployed via peaceiris/actions-g
 | `docs/index.html` | Single-file dashboard (HTML + CSS + vanilla JS). Fetches both JSON feeds and renders the interface client-side. |
 | `docs/data.json` | The data payload the front end loads (regenerated each run). |
 | `docs/research.json` | Generated research results, monthly comparisons, snapshot coverage, and outcome-proxy aggregates. |
-| `requirements.txt` | Python dependencies: `oipd`, `yfinance`, `pandas`, `scipy`, `openpyxl`, etc. |
+| `requirements.txt` | Python runtime dependencies, including `yfinance`, `pandas`, `scipy`, and `openpyxl` |
 | `.github/workflows/python-app.yml` | The scheduled CI workflow that runs the pipeline and deploys the site. |
 
 ### Pipeline Steps (`stock_analyzer.py`)
@@ -204,7 +204,7 @@ The VS Code *Live Server* extension also works.
 `.github/workflows/python-app.yml` runs on push to `main`, on PRs, and
 on a daily cron (`30 21 * * *` UTC). Each scheduled run:
 
-1. Installs `requirements.txt`.
+1. Installs `requirements.txt`, then installs `oipd==0.0.4` with `--no-deps`.
 2. Runs `python stock_analyzer.py` (refreshes the Excel log).
 3. Runs `python scripts/convert_excel_to_json.py` (regenerates
    `docs/data.json`).
@@ -213,6 +213,13 @@ on a daily cron (`30 21 * * *` UTC). Each scheduled run:
 5. Commits the Excel log, generated JSON files, and snapshots back to `main`.
 6. Publishes the `docs/` directory to the `gh-pages` branch via
    `peaceiris/actions-gh-pages@v3`.
+
+Pull requests run lint and unit tests without modifying or publishing data.
+For local analysis, install dependencies with `pip install -r requirements.txt`
+followed by `pip install --no-deps oipd==0.0.4`. The separate install avoids
+`oipd`'s obsolete application-wide pins forcing an old yfinance release.
+Yahoo can still rate-limit GitHub-hosted runners; in that case analysis fails
+without publishing old signals, and paper trading rejects stale data.
 
 ---
 

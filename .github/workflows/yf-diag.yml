@@ -1,7 +1,12 @@
 name: yf-diag
 on:
+  workflow_dispatch:
   push:
     branches: [diag/yf-check]
+  pull_request:
+    paths:
+      - .github/workflows/yf-diag.yml
+      - scripts/yf_diag.py
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -10,6 +15,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      - run: pip install requests yfinance
+      - run: pip install "yfinance>=1.8,<2" "numpy<2" "scipy<1.14"
       - run: python scripts/yf_diag.py
-      - run: pip install -U yfinance curl_cffi && python scripts/yf_diag.py

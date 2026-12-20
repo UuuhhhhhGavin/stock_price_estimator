@@ -30,6 +30,9 @@ jobs:
         python -m pip install --upgrade pip
         pip install flake8 pytest
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        # oipd pins an entire obsolete application environment; install only
+        # the library after installing its runtime dependencies above.
+        pip install --no-deps oipd==0.0.4
     - name: Debug pip
       run: |
         pip list
@@ -46,27 +49,38 @@ jobs:
         flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
         # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    - name: Run unit tests
+      run: python -m unittest discover -s tests -q
     - name: Run the stock analysis script
+      if: github.event_name != 'pull_request'
       run: |
         echo "ANALYSIS_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
         python stock_analyzer.py
     - name: Generate JSON for GitHub Pages
+      if: github.event_name != 'pull_request'
       run: |
         python scripts/convert_excel_to_json.py
     - name: Archive point-in-time research signals
       if: github.event_name == 'schedule'
       run: python scripts/archive_signal_snapshot.py
     - name: Generate research dashboard data
+      if: github.event_name != 'pull_request'
       run: python scripts/generate_research_json.py
     - name: Commit results 
+      if: github.event_name != 'pull_request'
       run: | 
         git config --global user.name "github-actions" 
         git config --global user.email "github-actions@github.com" 
         git add "sp500_options_analysis.xlsx" "docs/data.json" "docs/research.json"
         if [ -d research/snapshots ]; then git add research/snapshots; fi
-        git commit -m "Daily update" || echo "No changes" 
-        git push
+        if git diff --cached --quiet; then
+          echo "No changes"
+        else
+          git commit -m "Daily update"
+          git push
+        fi
     - name: Deploy to GitHub Pages
+      if: github.event_name != 'pull_request'
       uses: peaceiris/actions-gh-pages@v3
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}

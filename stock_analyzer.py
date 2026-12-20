@@ -114,8 +114,7 @@ def single_ticker_history_to_bulk_frame(ticker: str, hist: pd.DataFrame) -> pd.D
 
 
 def bulk_get_history(tickers, period='1d', retries=5, delay=5, chunk_size=50):
-    """Download in small sequential chunks; yfinance returns empty frames (not
-    exceptions) when Yahoo rate-limits, so empty results are retried too."""
+    """Download sequential chunks, retrying empty responses as well as rate limits."""
     tickers = list(tickers)
     frames = []
     for start in range(0, len(tickers), chunk_size):
@@ -123,20 +122,20 @@ def bulk_get_history(tickers, period='1d', retries=5, delay=5, chunk_size=50):
         for i in range(retries):
             try:
                 df = yf.download(chunk, period=period, progress=False, threads=False)
-                if df is not None and not df.empty:
+                if df is not None and not df.dropna(how='all').empty:
                     frames.append(df)
                     break
-                wait = delay * (2 ** i)
-                print(f'Empty bulk download for chunk {start // chunk_size + 1}, waiting {wait} seconds')
-                time.sleep(wait)
             except YFRateLimitError:
+                print(f'Rate limit hit for bulk download chunk {start // chunk_size + 1}')
+            if i + 1 < retries:
                 wait = delay * (2 ** i)
-                print(f'Rate limit hit for bulk download, waiting {wait} seconds')
+                print(f'No price data for chunk {start // chunk_size + 1}; retrying in {wait} seconds')
                 time.sleep(wait)
-            except Exception as e:
-                print(f'Other error for bulk download: {e}')
-                break
-        time.sleep(1)
+        else:
+            raise RuntimeError(f'No price data for chunk {start // chunk_size + 1} after {retries} attempts; '
+                               'Yahoo may be rate limiting this runner.')
+        if start + chunk_size < len(tickers):
+            time.sleep(1)
     if not frames:
         return None
     return pd.concat(frames, axis=1)
@@ -955,18 +954,18 @@ def run_tracking(excel_path: str, save: bool = True, ticker_subset=None):
     print(f'Analyzing {len(tickers)} tickers...')
 
     data_observed_at_utc = datetime.now(timezone.utc).isoformat()
-    bulk_hist = bulk_get_history(tickers, period='1d')
-    if bulk_hist is None or bulk_hist.empty:
+    bulk_long = bulk_get_history(tickers, period='6mo')
+    if bulk_long is None or bulk_long.empty:
         print('ERROR: No price data was downloaded. Cannot proceed.')
         return None
 
-    bulk_long = bulk_get_history(tickers, period='6mo')
     market = get_market_context()
 
     for ticker in tickers:
         try:
             stock = yf.Ticker(ticker)
-            stock_hist = extract_ticker_history(bulk_hist, ticker)
+            long_hist = extract_ticker_history(bulk_long, ticker)
+            stock_hist = long_hist.tail(1) if long_hist is not None else None
             if stock_hist is None or stock_hist.empty:
                 print(f"[{ticker}] No price history available, skipping")
                 continue
@@ -974,7 +973,7 @@ def run_tracking(excel_path: str, save: bool = True, ticker_subset=None):
             option_observed_at_utc = datetime.now(timezone.utc).isoformat()
             print(f'[{ticker}] Expirations: {expirations}')
             expiration = expirations[1]
-            context = {'market': market, 'long_hist': extract_ticker_history(bulk_long, ticker)}
+            context = {'market': market, 'long_hist': long_hist}
             result = analyze_ticker(ticker, stock, stock_hist, options_chain, calls, puts, expiration,
                                     context=context, expirations=expirations)
             if result is not None:
@@ -994,12 +993,12 @@ def run_tracking(excel_path: str, save: bool = True, ticker_subset=None):
             print(f"[{ticker}] Error: {e}")
             continue
 
-    if not save:
-        print("Saving is disabled, not saving the data to a file.")
-        return None
     if not stock_overview:
         print("No data to save.....")
         return None
+    if not save:
+        print("Saving is disabled, not saving the data to a file.")
+        return pd.DataFrame(stock_overview)
 
     print("Saving is enabled, saving the data to a file.")
     try:
@@ -1794,7 +1793,9 @@ def main():
     excel_path = os.path.join(get_dir(), args.file) if not os.path.isabs(args.file) else args.file
 
     if not args.no_tracking:
-        run_tracking(excel_path, save=not args.no_save, ticker_subset=args.ticker)
+        tracked = run_tracking(excel_path, save=not args.no_save, ticker_subset=args.ticker)
+        if tracked is None:
+            sys.exit("Tracking failed; refusing to publish stale analysis.")
     else:
         print("Skipping tracking stage (--no-tracking).")
 

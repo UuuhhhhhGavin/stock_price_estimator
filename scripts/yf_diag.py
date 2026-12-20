@@ -1,34 +1,39 @@
-import time
-import requests
+"""Probe Yahoo prices and options without publishing data or placing orders."""
+
+import sys
+
 import yfinance as yf
 
-TICKERS = ['AAPL', 'MSFT', 'NVDA', 'JPM', 'XOM', 'ADSK', 'ACN', 'APD', 'BSX', 'CVX']
 
-
-def run(name, fn):
-    t = time.time()
+def main():
+    tickers = ["AAPL", "MSFT", "NVDA", "JPM", "XOM"]
+    print(f"yfinance {yf.__version__}", flush=True)
+    prices = yf.download(tickers, period="6mo", progress=False, threads=False)
+    available = []
+    for ticker in tickers:
+        try:
+            close = prices["Close"][ticker].dropna()
+            if not close.empty:
+                available.append(ticker)
+        except KeyError:
+            pass
+    print(f"Prices: {len(available)}/{len(tickers)} tickers ({', '.join(available)})", flush=True)
     try:
-        print(f'[{name}] {fn()} ({time.time() - t:.1f}s)', flush=True)
-    except Exception as e:
-        print(f'[{name}] EXC {type(e).__name__}: {str(e)[:150]}', flush=True)
+        stock = yf.Ticker("AAPL")
+        expirations = stock.options
+        if len(expirations) < 2:
+            raise ValueError("fewer than two option expirations returned")
+        chain = stock.option_chain(expirations[1])
+        options_ok = not chain.calls.empty and not chain.puts.empty
+        print(f"AAPL options: {len(chain.calls)} calls, {len(chain.puts)} puts", flush=True)
+    except Exception as exc:
+        print(f"AAPL options unavailable: {type(exc).__name__}: {exc}", flush=True)
+        options_ok = False
+    if len(available) != len(tickers) or not options_ok:
+        print("Yahoo diagnostic failed; data collection is not fully available.", file=sys.stderr)
+        return 1
+    return 0
 
 
-print('yfinance', yf.__version__)
-run('ip', lambda: requests.get('https://api.ipify.org', timeout=10).text)
-run('raw chart api', lambda: requests.get(
-    'https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d',
-    headers={'User-Agent': 'Mozilla/5.0'}, timeout=15).status_code)
-run('raw chart api query2', lambda: requests.get(
-    'https://query2.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d',
-    headers={'User-Agent': 'Mozilla/5.0'}, timeout=15).status_code)
-run('Ticker.history AAPL', lambda: len(yf.Ticker('AAPL').history(period='5d')))
-run('download 10 tickers', lambda: yf.download(TICKERS, period='5d', progress=False, threads=False).shape)
-run('download 10 tickers threaded', lambda: yf.download(TICKERS, period='5d', progress=False).shape)
-run('options AAPL', lambda: yf.Ticker('AAPL').options[:2])
-run('option_chain AAPL', lambda: len(yf.Ticker('AAPL').option_chain(yf.Ticker('AAPL').options[1]).calls))
-run('Ticker.history x10 sequential', lambda: sum(len(yf.Ticker(t).history(period='5d')) for t in TICKERS))
-run('download 50 chunk', lambda: yf.download(
-    ['A', 'AAL', 'AAP', 'ABBV', 'ABNB', 'ABT', 'ACGL', 'ACN', 'ADBE', 'ADI', 'ADM', 'ADP', 'ADSK', 'AEE', 'AEP',
-     'AES', 'AFL', 'AIG', 'AIZ', 'AJG', 'AKAM', 'ALB', 'ALGN', 'ALL', 'ALLE', 'AMAT', 'AMCR', 'AMD', 'AME',
-     'AMGN', 'AMP', 'AMT', 'AMZN', 'ANET', 'AON', 'AOS', 'APA', 'APD', 'APH', 'APO', 'APTV', 'ARE', 'ARES',
-     'ATO', 'AVB', 'AVGO', 'AVY', 'AWK', 'AXON', 'AXP'], period='5d', progress=False, threads=False).shape)
+if __name__ == "__main__":
+    sys.exit(main())
